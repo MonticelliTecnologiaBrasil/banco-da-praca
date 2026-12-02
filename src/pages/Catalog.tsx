@@ -71,6 +71,7 @@ const Catalog = () => {
   const [solutions, setSolutions] = useState<Solution[]>([]);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState("all");
   const [selectedSolution, setSelectedSolution] = useState<Solution | null>(null);
 
@@ -81,10 +82,14 @@ const Catalog = () => {
           api.solutions.list(),
           api.plans.list(),
         ]);
+        if (!Array.isArray(sols) || !Array.isArray(pls)) {
+          throw new Error("Formato inesperado na resposta da API");
+        }
         setSolutions(sols as Solution[]);
         setPlans(pls as Plan[]);
+        setLoadError(null);
       } catch {
-        // ignore
+        setLoadError("Não foi possível carregar as soluções. Tente novamente em instantes.");
       } finally {
         setLoading(false);
       }
@@ -199,6 +204,14 @@ const Catalog = () => {
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <div key={i} className="h-64 rounded-2xl bg-muted animate-pulse" />
             ))}
+          </div>
+        ) : loadError ? (
+          <div className="text-center py-20">
+            <X className="w-12 h-12 text-destructive mx-auto mb-4" />
+            <p className="text-muted-foreground mb-4">{loadError}</p>
+            <Button variant="outline" onClick={() => window.location.reload()}>
+              Tentar novamente
+            </Button>
           </div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-20">

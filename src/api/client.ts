@@ -1,14 +1,19 @@
 const ENV_API_BASE = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, "");
 
-// Em dev, o backend roda em localhost:8080. Em produção, sem VITE_API_BASE_URL
-// definida no build, usamos o mesmo domínio da aplicação (/api/v1) para não
-// embutir "localhost" no bundle final.
-const API_BASE = ENV_API_BASE || (import.meta.env.DEV ? "http://localhost:8080/api/v1" : "/api/v1");
+// Em dev, o backend roda em localhost:8080. Em produção, se o build não receber
+// VITE_API_BASE_URL, apontamos para o backend público conhecido. Não usamos
+// /api/v1 (mesma origem) porque no Cloud Run essa rota devolve o index.html do
+// SPA, o que fazia o catálogo aparecer vazio em vez de carregar as soluções.
+const PROD_API_FALLBACK =
+  "https://backend-banco-da-praca-1009209928223.us-central1.run.app/api/v1";
+
+const API_BASE =
+  ENV_API_BASE || (import.meta.env.DEV ? "http://localhost:8080/api/v1" : PROD_API_FALLBACK);
 
 if (!ENV_API_BASE && !import.meta.env.DEV) {
   console.warn(
-    "[api] VITE_API_BASE_URL não foi definida no build. Usando /api/v1 (mesma origem). " +
-      "Defina a URL pública do backend antes de gerar o build de produção."
+    "[api] VITE_API_BASE_URL não foi definida no build. Usando o backend público de fallback: " +
+      PROD_API_FALLBACK
   );
 }
 

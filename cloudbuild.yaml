@@ -28,13 +28,22 @@ steps:
       - |
         API="${_VITE_API_BASE_URL}"
         URL="$$API/solutions"
+        CT=$$(curl -sS -o /dev/null -w '%{content_type}' --max-time 20 "$$URL" || true)
         CODE=$$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$$URL" || true)
         if [ "$$CODE" != "200" ] && [ "$$CODE" != "204" ]; then
           echo "ERRO: $$URL respondeu HTTP $$CODE."
           echo "Faça o deploy do backend ou ajuste _VITE_API_BASE_URL antes do build."
           exit 1
         fi
-        echo "OK: API respondendo em $$URL (HTTP $$CODE)."
+        case "$$CT" in
+          application/json*) ;;
+          *)
+            echo "ERRO: $$URL respondeu content-type '$$CT' (esperado application/json)."
+            echo "Provavelmente a URL aponta para o frontend/SPA, não para o backend."
+            exit 1
+            ;;
+        esac
+        echo "OK: API respondendo em $$URL (HTTP $$CODE, $$CT)."
 
   # 1. Build (passa a URL da API como build arg para o Vite)
   - id: build
