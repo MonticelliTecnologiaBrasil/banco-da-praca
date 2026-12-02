@@ -17,6 +17,25 @@ images:
   - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/apps/${_SERVICE}:${SHORT_SHA}"
 
 steps:
+  # 0. Valida que a API responde antes de gerar o bundle. Sem isso, uma URL
+  #    morta gera um frontend que cai no fallback /api/v1 (mesma origem) e só
+  #    descobre o problema em runtime.
+  - id: validate-api
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        API="${_VITE_API_BASE_URL}"
+        URL="$$API/solutions"
+        CODE=$$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$$URL" || true)
+        if [ "$$CODE" != "200" ] && [ "$$CODE" != "204" ]; then
+          echo "ERRO: $$URL respondeu HTTP $$CODE."
+          echo "Faça o deploy do backend ou ajuste _VITE_API_BASE_URL antes do build."
+          exit 1
+        fi
+        echo "OK: API respondendo em $$URL (HTTP $$CODE)."
+
   # 1. Build (passa a URL da API como build arg para o Vite)
   - id: build
     name: gcr.io/cloud-builders/docker

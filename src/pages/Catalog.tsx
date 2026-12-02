@@ -94,7 +94,9 @@ const Catalog = () => {
 
   const filtered = activeCategory === "all"
     ? solutions
-    : solutions.filter((s) => s.category === activeCategory);
+    : solutions.filter(
+        (s) => (s.category ?? "").toLowerCase() === activeCategory.toLowerCase()
+      );
 
   const solutionPlans = (solutionId: string) =>
     plans.filter((p) => p.solutionId === solutionId);
@@ -102,11 +104,35 @@ const Catalog = () => {
   const formatPrice = (value: number) =>
     new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
 
-  const parseFeatures = (features: string): string[] => {
+  // A API pode devolver `features` como array JSON, string JSON ou texto puro
+  // (dependendo de como o registro foi cadastrado). Normalizamos sempre para
+  // string[] para evitar "features.map is not a function".
+  const parseFeatures = (features: unknown): string[] => {
+    if (features == null) return [];
+
+    if (Array.isArray(features)) {
+      return features.map((f) => String(f)).filter(Boolean);
+    }
+
+    if (typeof features !== "string") {
+      return [String(features)];
+    }
+
+    const raw = features.trim();
+    if (!raw) return [];
+
     try {
-      return JSON.parse(features);
-    } catch {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.map((f) => String(f)).filter(Boolean);
+      }
+      if (typeof parsed === "string" || typeof parsed === "number") {
+        return [String(parsed)];
+      }
       return [];
+    } catch {
+      // Texto simples (ex.: "- Item 1, - Item 2")
+      return [raw];
     }
   };
 
