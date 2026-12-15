@@ -7,6 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import {
+  budgetRangeFromPrice,
+  clearSolutionSelection,
+  getSolutionSelection,
+} from "@/lib/solutionSelection";
 import { ArrowLeft } from "lucide-react";
 
 const categories = [
@@ -40,16 +45,30 @@ const NewRequest = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState({
-    title: "",
-    category: "outro",
-    description: "",
-    budgetRange: "a_definir",
-    urgency: "normal",
+  const [selection] = useState(() => getSolutionSelection());
+  const [form, setForm] = useState(() => {
+    const selectedCategory = selection?.category.toLowerCase() ?? "";
+    const category = categories.some((c) => c.value === selectedCategory)
+      ? selectedCategory
+      : "outro";
+    const price = selection?.priceOnce ?? selection?.priceMonthly ?? null;
+
+    return {
+      title: selection
+        ? `${selection.solutionName}${selection.planName ? ` — ${selection.planName}` : ""}`
+        : "",
+      category,
+      description: selection?.fullDescription ?? "",
+      budgetRange: budgetRangeFromPrice(price) ?? "a_definir",
+      urgency: "normal",
+    };
   });
 
+  const formatPrice = (value: number) =>
+    new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
+
   if (!loading && !user) {
-    navigate("/auth");
+    navigate(`/auth?next=${encodeURIComponent("/nova-solicitacao")}`);
     return null;
   }
 
@@ -69,6 +88,7 @@ const NewRequest = () => {
         budgetRange: form.budgetRange,
         urgency: form.urgency,
       });
+      clearSolutionSelection();
       toast({ title: "Solicitação enviada!", description: "Nossa equipe irá analisar em breve." });
       navigate("/dashboard");
     } catch (error: any) {
@@ -91,6 +111,46 @@ const NewRequest = () => {
       <main className="container mx-auto px-6 py-10 max-w-2xl">
         <h1 className="text-3xl font-bold font-display text-foreground mb-2">Nova Solicitação</h1>
         <p className="text-muted-foreground mb-8">Descreva seu problema ou necessidade e nossa equipe criará uma solução sob medida.</p>
+
+        {selection && (
+          <div className="mb-8 rounded-2xl border border-primary/30 bg-primary/5 p-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                  Solução selecionada
+                </p>
+                <p className="mt-1 text-lg font-semibold text-foreground">
+                  {selection.solutionName}
+                </p>
+                {selection.planName && (
+                  <p className="text-sm text-muted-foreground">
+                    Plano {selection.planName}
+                    {selection.priceMonthly != null && (
+                      <> · {formatPrice(selection.priceMonthly)}/mês</>
+                    )}
+                    {selection.priceMonthly == null && selection.priceOnce != null && (
+                      <> · {formatPrice(selection.priceOnce)} único</>
+                    )}
+                  </p>
+                )}
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  clearSolutionSelection();
+                  navigate("/catalogo");
+                }}
+              >
+                Trocar solução
+              </Button>
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Os campos abaixo já foram preenchidos com base na sua escolha. Revise e envie.
+            </p>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-2">

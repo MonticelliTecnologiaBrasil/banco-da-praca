@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/api/client";
+import { isAuthenticated, saveSolutionSelection } from "@/lib/solutionSelection";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -108,6 +109,24 @@ const Catalog = () => {
 
   const formatPrice = (value: number) =>
     new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
+
+  const contractPlan = (solution: Solution, plan: Plan) => {
+    // Guarda a escolha antes de sair para o login. Assim, ao voltar para
+    // /nova-solicitacao, o formulário já abre com a solução/plano selecionados.
+    saveSolutionSelection({
+      solutionId: solution.id,
+      solutionName: solution.name,
+      category: solution.category,
+      fullDescription: solution.fullDescription || solution.shortDescription || "",
+      planId: plan.id,
+      planName: plan.name,
+      priceMonthly: plan.priceMonthly,
+      priceOnce: plan.priceOnce,
+      billingType: plan.billingType,
+    });
+
+    navigate(isAuthenticated() ? "/nova-solicitacao" : "/auth?next=/nova-solicitacao");
+  };
 
   // A API pode devolver `features` como array JSON, string JSON ou texto puro
   // (dependendo de como o registro foi cadastrado). Normalizamos sempre para
@@ -384,7 +403,7 @@ const Catalog = () => {
                           <Button
                             className="w-full"
                             variant={plan.isPopular ? "default" : "outline"}
-                            onClick={() => navigate("/auth")}
+                            onClick={() => contractPlan(selectedSolution, plan)}
                           >
                             Contratar
                           </Button>

@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, setToken } from "@/api/client";
+import { isAuthenticated } from "@/lib/solutionSelection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,7 +16,22 @@ const Auth = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
+
+  // Só aceita caminhos internos (evita open redirect com "//dominio").
+  const rawNext = searchParams.get("next");
+  const destination = rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
+    ? rawNext
+    : "/dashboard";
+
+  useEffect(() => {
+    // Se o usuário já está logado e veio do catálogo, segue direto para o
+    // destino sem pedir login novamente.
+    if (rawNext && isAuthenticated()) {
+      navigate(destination, { replace: true });
+    }
+  }, [rawNext, destination, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,7 +42,7 @@ const Auth = () => {
         const data = await api.auth.login(email, password);
         setToken(data.token);
         toast({ title: "Login realizado com sucesso!" });
-        navigate("/dashboard");
+        navigate(destination, { replace: true });
       } else {
         if (!fullName.trim()) {
           toast({ title: "Erro", description: "Nome completo é obrigatório.", variant: "destructive" });
@@ -36,7 +52,7 @@ const Auth = () => {
         const data = await api.auth.register(fullName, email, password);
         setToken(data.token);
         toast({ title: "Cadastro realizado!", description: "Bem-vindo ao Banco da Praça." });
-        navigate("/dashboard");
+        navigate(destination, { replace: true });
       }
     } catch (error: any) {
       toast({
