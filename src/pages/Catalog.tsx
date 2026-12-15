@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/api/client";
+import { parseFeatures } from "@/lib/features";
 import { isAuthenticated, saveSolutionSelection } from "@/lib/solutionSelection";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -128,37 +129,8 @@ const Catalog = () => {
     navigate(isAuthenticated() ? "/nova-solicitacao" : "/auth?next=/nova-solicitacao");
   };
 
-  // A API pode devolver `features` como array JSON, string JSON ou texto puro
-  // (dependendo de como o registro foi cadastrado). Normalizamos sempre para
-  // string[] para evitar "features.map is not a function".
-  const parseFeatures = (features: unknown): string[] => {
-    if (features == null) return [];
-
-    if (Array.isArray(features)) {
-      return features.map((f) => String(f)).filter(Boolean);
-    }
-
-    if (typeof features !== "string") {
-      return [String(features)];
-    }
-
-    const raw = features.trim();
-    if (!raw) return [];
-
-    try {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        return parsed.map((f) => String(f)).filter(Boolean);
-      }
-      if (typeof parsed === "string" || typeof parsed === "number") {
-        return [String(parsed)];
-      }
-      return [];
-    } catch {
-      // Texto simples (ex.: "- Item 1, - Item 2")
-      return [raw];
-    }
-  };
+  // `features` pode chegar em vários formatos (array, JSON, objeto, texto).
+  // Ver src/lib/features.ts para os formatos aceitos.
 
   return (
     <div className="min-h-screen bg-background">
@@ -344,11 +316,11 @@ const Catalog = () => {
 
               <div className="p-6 md:px-8 border-b border-border">
                 <h3 className="text-lg font-semibold font-display text-foreground mb-4">Recursos inclusos</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="flex flex-col gap-2">
                   {parseFeatures(selectedSolution.features).map((feature, i) => (
-                    <div key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 text-primary shrink-0" />
-                      {feature}
+                    <div key={i} className="flex items-start gap-2 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                      <span className="min-w-0 break-words">{feature}</span>
                     </div>
                   ))}
                 </div>
@@ -394,9 +366,9 @@ const Catalog = () => {
                         <CardContent>
                           <div className="space-y-2 mb-6">
                             {parseFeatures(plan.features).map((f, i) => (
-                              <div key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
-                                <Check className="w-3.5 h-3.5 text-primary shrink-0" />
-                                {f}
+                              <div key={i} className="flex items-start gap-2 text-sm text-muted-foreground">
+                                <Check className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
+                                <span className="min-w-0 break-words">{f}</span>
                               </div>
                             ))}
                           </div>
